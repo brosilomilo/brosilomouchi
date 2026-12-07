@@ -31,7 +31,7 @@ menuIcon.onclick = () => {
 ///admin
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getDatabase, ref, onValue, get, set, update, push, query, orderByChild, equalTo } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, signInAnonymously, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
 // Konfigurasi Firebase
 const firebaseConfig = {
@@ -93,7 +93,7 @@ onValue(statusRef, (snapshot) => {
 
 /// SISTEM KERANJANG BELANJA & PILIHAN PAKET
 
-let cart = JSON.parse(localStorage.getItem('brosilo_cart_v2')) || [];
+let cart = JSON.parse(localStorage.getItem('brosilo_cart_v3')) || [];
 let selectedBaseProduct = null;
 
 // ONGKIR: biaya antar (ubah angkanya di sini)
@@ -185,7 +185,7 @@ function updateCartCount() {
 
 // Simpan data keranjang ke localStorage
 function saveCart() {
-    localStorage.setItem('brosilo_cart_v2', JSON.stringify(cart));
+    localStorage.setItem('brosilo_cart_v3', JSON.stringify(cart));
     updateCartCount();
     renderCartItems();
 }
@@ -197,7 +197,7 @@ document.querySelectorAll('.services .btn').forEach((btn, index) => {
         
         // Cek apakah toko sedang tutup
         if (!isStoreOpen) {
-            alert("Yah maaf nih lagi tutup, P.O buka dari jam 00:00 - 17:00 yaa!");
+            alert("Yah maaf nih lagi tutup, P.O buka sampai jam 20:00 yaa!");
             return;
         }
 
@@ -221,145 +221,33 @@ if (closePackageBtn) {
     });
 }
 
-// 2. ALUR PILIH: Paket -> Ukuran Cocolan (+ rasa) -> Topping -> masuk keranjang
-// HARGA TAMBAHAN (per item). Ubah angkanya di sini.
-const TOPPING_PRICE = 1000;
-const COCOL_SIZES = [
-    { name: 'Cocolan Normal', price: 0 },
-    { name: 'Extra Cocolan', price: 2000 },
-    { name: 'Cocolan Kolam', price: 4000 }
-];
-const COCOL_FLAVORS = ['Coklat', 'Strawberry', 'Matcha'];
-const TOPPING_OPTIONS = [
-    { name: 'Crunch Biskuit', price: TOPPING_PRICE },
-    { name: 'Crunch Oreo', price: TOPPING_PRICE },
-    { name: 'Tanpa Topping', price: 0 }
-];
-let pick = { pkg: null, price: 0, cocolSize: null, cocolFlavor: null, cocolPrice: 0 };
-
-// Bikin window pilihan dengan gaya yang sama seperti window pilih paket
-function buildOptionModal(id, title, group, options, nextLabel, backLabel) {
-    const m = document.createElement('div');
-    m.className = 'cart-modal';
-    m.id = id;
-    const lbl = 'display: flex; align-items: center; background: #fdfdfd; padding: 1.2rem 1.5rem; border-radius: 1.2rem; cursor: pointer; border: 2px solid #ddd;';
-    m.innerHTML = `
-        <div class="cart-content">
-            <h2>${title}</h2>
-            <div style="margin: 2rem 0; display: flex; flex-direction: column; gap: 1.2rem;">
-                ${options.map((o, i) => `
-                <label style="${lbl}">
-                    <input type="radio" name="${group}" value="${o.name}" data-price="${o.price}" ${i === options.length - 1 ? 'checked' : ''} style="transform: scale(1.2);">
-                    <strong style="font-size: 1.6rem; margin-left: 1.5rem; flex: 1; text-align: left; color: #333;">${o.name}</strong>
-                    <span style="font-weight: bold; font-size: 1.5rem; color: var(--main-color);">${o.price ? '+Rp ' + o.price.toLocaleString('id-ID') : ''}</span>
-                </label>`).join('')}
-            </div>
-            <button class="btn" id="${id}-next" style="width: 100%; margin-bottom: 5px;">${nextLabel}</button>
-            <button class="btn" id="${id}-back" style="background: #555; width: 100%;">${backLabel}</button>
-        </div>`;
-    document.body.appendChild(m);
-    return m;
-}
-
-// Window "Pilih Ukuran Cocolan": tiap ukuran punya sub pilihan rasa yang muncul saat ukuran itu diklik
-function buildCocolModal() {
-    const m = document.createElement('div');
-    m.className = 'cart-modal';
-    m.id = 'cocol-modal';
-    const lbl = 'display: flex; align-items: center; background: #fdfdfd; padding: 1.2rem 1.5rem; border-radius: 1.2rem; cursor: pointer; border: 2px solid #ddd;';
-    const subLbl = 'display: flex; align-items: center; gap: 0.8rem; font-size: 1.4rem; color: #333; cursor: pointer; padding: 0.5rem 0;';
-    m.innerHTML = `
-        <div class="cart-content">
-            <h2>Pilih Ukuran Cocolan</h2>
-            <div style="margin: 2rem 0; display: flex; flex-direction: column; gap: 1.2rem;">
-                ${COCOL_SIZES.map((o, i) => `
-                <div>
-                    <label style="${lbl}">
-                        <input type="radio" name="cocol-size" value="${o.name}" data-price="${o.price}" data-idx="${i}" ${i === 0 ? 'checked' : ''} style="transform: scale(1.2);">
-                        <strong style="font-size: 1.6rem; margin-left: 1.5rem; flex: 1; text-align: left; color: #333;">${o.name}</strong>
-                        <span style="font-weight: bold; font-size: 1.5rem; color: var(--main-color);">${o.price ? '+Rp ' + o.price.toLocaleString('id-ID') : 'Gratis'}</span>
-                    </label>
-                    <div class="cocol-sub" data-idx="${i}" style="display: ${i === 0 ? 'flex' : 'none'}; flex-direction: column; margin: 0.6rem 0 0 2.4rem; padding-left: 1.2rem; border-left: 3px solid #ddd; text-align: left;">
-                        ${COCOL_FLAVORS.map((f, j) => `
-                        <label style="${subLbl}">
-                            <input type="radio" name="cocol-flavor-${i}" value="${f}" ${j === 0 ? 'checked' : ''}> ${f}
-                        </label>`).join('')}
-                    </div>
-                </div>`).join('')}
-            </div>
-            <button class="btn" id="cocol-modal-next" style="width: 100%; margin-bottom: 5px;">Lanjut: Pilih Topping</button>
-            <button class="btn" id="cocol-modal-back" style="background: #555; width: 100%;">Kembali</button>
-        </div>`;
-    document.body.appendChild(m);
-    // Tampilkan sub pilihan rasa hanya untuk ukuran yang sedang dipilih
-    m.querySelectorAll('input[name="cocol-size"]').forEach(r => {
-        r.addEventListener('change', () => {
-            m.querySelectorAll('.cocol-sub').forEach(sub => {
-                sub.style.display = sub.getAttribute('data-idx') === r.getAttribute('data-idx') ? 'flex' : 'none';
-            });
-        });
-    });
-    return m;
-}
-const cocolModal = buildCocolModal();
-const toppingModal = buildOptionModal('topping-modal', 'Pilih Topping', 'topping-option', TOPPING_OPTIONS, 'Masukkan ke Keranjang', 'Kembali');
+// 2. ALUR PILIH: Paket -> langsung masuk keranjang (tanpa cocolan & topping)
+// HARGA PAKET diatur di index.html (atribut data-price pada tiap pilihan paket)
 const checkedValue = (name) => { const r = document.querySelector(`input[name="${name}"]:checked`); return r ? r.value : null; };
-const checkedPrice = (name) => { const r = document.querySelector(`input[name="${name}"]:checked`); return r ? (parseInt(r.getAttribute('data-price')) || 0) : 0; };
 
-// Paket -> Cocolan
 const confirmAddBtn = document.getElementById('confirm-add-btn');
 if (confirmAddBtn) {
     confirmAddBtn.addEventListener('click', () => {
         const selectedRadio = document.querySelector('input[name="package-option"]:checked');
         if (!selectedRadio || !selectedBaseProduct) return;
-        pick.pkg = selectedRadio.value;
-        pick.price = parseInt(selectedRadio.getAttribute('data-price'));
+        const label = selectedRadio.getAttribute('data-label');
+        const isi = selectedRadio.getAttribute('data-isi');
+        const unitPrice = parseInt(selectedRadio.getAttribute('data-price')) || 0;
+        // Contoh nama: "Mochi Coklat (Paket Basic - 3 Mochi)"
+        const fullItemName = `${selectedBaseProduct.name} (${label} - ${isi} Mochi)`;
+
+        const existingItem = cart.find(item => item.name === fullItemName);
+        if (existingItem) {
+            existingItem.qty += 1;
+        } else {
+            cart.push({ name: fullItemName, price: unitPrice, qty: 1 });
+        }
+
+        saveCart();
         packageModal.classList.remove('active');
-        cocolModal.classList.add('active');
+        alert(`${fullItemName} berhasil ditambahkan ke keranjang!`);
     });
 }
-
-// Cocolan -> Topping (atau kembali ke Paket)
-document.getElementById('cocol-modal-back').addEventListener('click', () => {
-    cocolModal.classList.remove('active');
-    packageModal.classList.add('active');
-});
-document.getElementById('cocol-modal-next').addEventListener('click', () => {
-    const sizeRadio = document.querySelector('input[name="cocol-size"]:checked');
-    const idx = sizeRadio.getAttribute('data-idx');
-    pick.cocolSize = sizeRadio.value;
-    pick.cocolPrice = parseInt(sizeRadio.getAttribute('data-price')) || 0;
-    pick.cocolFlavor = checkedValue('cocol-flavor-' + idx);
-    cocolModal.classList.remove('active');
-    toppingModal.classList.add('active');
-});
-
-// Topping -> masuk keranjang (atau kembali ke Cocolan)
-document.getElementById('topping-modal-back').addEventListener('click', () => {
-    toppingModal.classList.remove('active');
-    cocolModal.classList.add('active');
-});
-document.getElementById('topping-modal-next').addEventListener('click', () => {
-    const topping = checkedValue('topping-option');
-    const toppingPrice = checkedPrice('topping-option');
-    const unitPrice = pick.price + pick.cocolPrice + toppingPrice;   // paket + cocolan + topping
-    // Contoh nama: "Mochi Coklat (Jumbo) + Extra Cocolan Matcha + Crunch Oreo"
-    const parts = [`${selectedBaseProduct.name} (${pick.pkg})`];
-    if (pick.cocolSize) parts.push(`${pick.cocolSize} ${pick.cocolFlavor}`);
-    if (topping && topping !== 'Tanpa Topping') parts.push(topping);
-    const fullItemName = parts.join(' + ');
-
-    const existingItem = cart.find(item => item.name === fullItemName);
-    if (existingItem) {
-        existingItem.qty += 1;
-    } else {
-        cart.push({ name: fullItemName, price: unitPrice, qty: 1 });
-    }
-
-    saveCart();
-    toppingModal.classList.remove('active');
-    alert(`${fullItemName} berhasil ditambahkan ke keranjang!`);
-});
 
 // 3. Render isi keranjang ke dalam modal utama
 // Tombol - dan + dibuat persegi, ukurannya sama (kiri = kurang, kanan = tambah)
@@ -570,24 +458,30 @@ $('auth-reset').onclick = async (e) => {
 };
 $('close-auth-btn').onclick = () => { returnToOrders = false; closeAuthModal(); };
 
-// ---------- MODAL "PESANAN SAYA" ----------
+// ---------- MODAL "CEK PESANAN" (pakai ID pesanan, tanpa login) ----------
 const orderModal = document.createElement('div');
 orderModal.className = 'cart-modal';
 orderModal.id = 'order-modal';
 orderModal.innerHTML = `
     <div class="cart-content">
-        <h2>Pesanan Saya</h2>
+        <h2>Cek Pesanan</h2>
+        <form id="track-form" style="display:flex; gap:0.8rem; margin-bottom:0.8rem;">
+            <input type="text" id="track-input" placeholder="Masukkan ID Pesanan (BM-XXXXXX)" autocomplete="off" autocapitalize="characters" maxlength="20"
+                style="flex:1; min-width:0; padding:1rem; font-size:1.4rem; border:2px solid #ddd; border-radius:0.8rem; outline:none; text-transform:uppercase;">
+            <button type="submit" class="btn" style="margin:0; padding:0 1.6rem;">Cari</button>
+        </form>
+        <p id="track-msg" style="font-size:1.3rem; min-height:1.6rem; text-align:left; color:#d70032;"></p>
         <div id="track-history" style="text-align:left; font-size:1.3rem;"></div>
         <div id="track-result" style="text-align:left; font-size:1.4rem; margin-top:1.5rem;"></div>
         <button class="btn" id="close-order-btn" style="background:#555; width:100%; margin-top:1.5rem;">Tutup</button>
     </div>`;
 document.body.appendChild(orderModal);
 
-// "Pesanan Saya" = ikon di deretan social icons (bagian depan), di samping ikon keranjang
+// Ikon struk di deretan social icons (samping keranjang) + link "Cek Pesanan" di navbar (ada di index.html)
 const orderLink = document.createElement('a');
-orderLink.href = '#'; orderLink.id = 'order-link'; orderLink.title = 'Pesanan Saya';
+orderLink.href = '#'; orderLink.id = 'order-link'; orderLink.title = 'Cek Pesanan';
 orderLink.innerHTML = "<i class='bx bx-receipt'></i>";
-// "Login" tetap di header (navbar)
+// "Login" (opsional) tetap di navbar
 const authLink = document.createElement('a');
 authLink.href = '#'; authLink.id = 'auth-link'; authLink.innerText = 'Login';
 const socialEl = document.querySelector('.home .social-icons');
@@ -598,31 +492,35 @@ if (socialEl) {
 }
 if (navEl) navEl.appendChild(authLink);
 
+// Login hanya dianggap login kalau bukan akun tamu (anonim)
+const isRealUser = () => !!user && !user.isAnonymous;
 authLink.addEventListener('click', (e) => {
     e.preventDefault();
-    if (!user) login();
-    else if (confirm('Log Out dari ' + user.email + '?')) signOut(auth);
+    if (!isRealUser()) login();
+    else if (confirm('Log Out dari ' + (user.email || 'akun ini') + '?')) signOut(auth);
 });
 
-// ---------- DATA PESANAN (hanya milik user yang login) ----------
-let myOrders = {}, selected = null, unsubOrders = null;
+// ---------- DATA PESANAN ----------
+// myOrders  = pesanan milik perangkat/akun ini (dicocokkan lewat uid, termasuk akun tamu)
+// searched  = pesanan hasil pencarian ID (siapa pun yang punya ID bisa melihat statusnya)
+let myOrders = {}, searched = null, selected = null, unsubOrders = null, unsubSearch = null;
 
 onAuthStateChanged(auth, (u) => {
     user = u;
-    if (u) {
+    if (u && !u.isAnonymous) {
         closeAuthModal();
-        if (returnToOrders) { returnToOrders = false; openOrderModal(); }   // balik ke Pesanan Saya setelah login
+        if (returnToOrders) { returnToOrders = false; openOrderModal(); }
     }
-    authLink.innerText = u ? 'Keluar' : 'Login';
+    authLink.innerText = isRealUser() ? 'Keluar' : 'Login';
     const nameInput = $('buyer-name');
-    if (u && nameInput && !nameInput.value) nameInput.value = u.displayName || '';
+    if (u && u.displayName && nameInput && !nameInput.value) nameInput.value = u.displayName;
     if (unsubOrders) { unsubOrders(); unsubOrders = null; }
-    myOrders = {}; selected = null;
+    myOrders = {};
     if (u) {
         unsubOrders = onValue(query(ref(db, 'orders'), orderByChild('uid'), equalTo(u.uid)), (snap) => {
             myOrders = snap.val() || {};
             render();
-        }, (err) => { console.error(err); $('track-history').innerHTML = '<p style="color:#d70032;">Gagal memuat pesanan.</p>'; });
+        }, (err) => { console.error(err); });
     }
     render();
 });
@@ -630,29 +528,48 @@ onAuthStateChanged(auth, (u) => {
 const act = (no, data) => update(ref(db, 'orders/' + no), { ...data, updatedAt: Date.now() })
     .catch(e => alert('Gagal: ' + e.message));
 
+const currentOrder = () => myOrders[selected] || (searched && searched.orderNo === selected ? searched : null);
+
 function render() {
     const box = $('track-history'), res = $('track-result');
-    if (!user) {
-        box.innerHTML = '<p>Login dulu untuk melihat pesananmu.</p><button class="btn" id="login-btn" style="margin-top:1rem;">Masuk / Daftar</button>';
-        res.innerHTML = '';
-        $('login-btn').onclick = () => login(true);
-        return;
-    }
     const list = Object.values(myOrders).sort((a, b) => b.createdAt - a.createdAt);
-    if (!list.length) { box.innerHTML = '<p style="color:#888;">Belum ada pesanan.</p>'; res.innerHTML = ''; return; }
-    if (!myOrders[selected]) selected = list[0].orderNo;
+    if (!currentOrder()) selected = searched ? searched.orderNo : (list.length ? list[0].orderNo : null);
 
-    box.innerHTML = '<strong>Daftar Pesanan Saya:</strong>' + list.map(o => `
+    box.innerHTML = list.length ? '<strong>Pesanan di perangkat ini:</strong>' + list.map(o => `
         <div class="hist-row" data-no="${esc(o.orderNo)}" style="display:flex; justify-content:space-between; gap:1rem; padding:0.9rem 1.1rem; margin-top:0.7rem; border:2px solid ${o.orderNo === selected ? '#d70032' : '#ddd'}; border-radius:0.8rem; cursor:pointer;">
             <strong>${esc(o.orderNo)}</strong>
             <span style="color:${o.status === 'Selesai' ? '#26971b' : (o.status === 'Dibatalkan' || o.status === 'Ditolak') ? '#d70032' : '#b36b00'}; font-weight:bold; text-align:right;">${esc(statusText(o.status, o.method))}</span>
-        </div>`).join('');
+        </div>`).join('') : '';
     box.querySelectorAll('.hist-row').forEach(r => r.onclick = () => { selected = r.dataset.no; render(); });
-    renderDetail(myOrders[selected]);
+
+    const o = currentOrder();
+    if (!o) {
+        res.innerHTML = '<p style="color:#888;">Masukkan ID pesananmu di kolom atas untuk melihat status pesanan.</p>';
+        return;
+    }
+    renderDetail(o);
 }
+
+// Cari pesanan berdasarkan ID (tidak perlu login)
+function searchOrder(raw) {
+    const msg = $('track-msg');
+    const id = 'BM-' + String(raw).trim().toUpperCase().replace(/\s+/g, '').replace(/^BM-?/, '');
+    msg.style.color = '#d70032';
+    if (!/^BM-[A-Z0-9]{4,10}$/.test(id)) { msg.innerText = 'Format ID tidak valid. Contoh: BM-K7Q4X2'; return; }
+    msg.style.color = '#888'; msg.innerText = 'Mencari...';
+    if (unsubSearch) { unsubSearch(); unsubSearch = null; }
+    const notFound = () => { searched = null; msg.style.color = '#d70032'; msg.innerText = 'Pesanan ' + id + ' tidak ditemukan. Cek lagi ID-nya ya.'; render(); };
+    unsubSearch = onValue(ref(db, 'orders/' + id), (snap) => {
+        if (!snap.exists()) return notFound();
+        searched = snap.val(); selected = id; msg.innerText = '';
+        render();
+    }, (err) => { console.error(err); notFound(); });
+}
+$('track-form').addEventListener('submit', (e) => { e.preventDefault(); searchOrder($('track-input').value); });
 
 function renderDetail(o) {
     const res = $('track-result');
+    const mine = !!user && o.uid === user.uid;   // hanya pemilik yang bisa bayar / batalkan
     const final = o.status === 'Dibatalkan' || o.status === 'Ditolak';
     const done = o.status === 'Selesai';
     const steps = getSteps(o.method), idx = steps.indexOf(o.status);
@@ -660,7 +577,7 @@ function renderDetail(o) {
     const bg = final ? '#ffebee' : done ? '#e8f5e9' : '#fff8e1';
     const fg = final ? '#d70032' : done ? '#26971b' : '#b36b00';
 
-    // TAMBAHAN: Kotak Struk Klaim Pesanan jika status sudah Menunggu Kirim / Sedang Dikirim / Selesai
+    // Struk klaim jika status sudah Menunggu Kirim / Sedang Dikirim / Selesai
     const isReadyOrShipping = ['Menunggu Kirim', 'Sedang Dikirim', 'Selesai'].includes(o.status);
     let claimReceiptHTML = '';
     if (isReadyOrShipping) {
@@ -678,26 +595,33 @@ function renderDetail(o) {
     }
 
     res.innerHTML = `
-        <p><strong>No. Pesanan: ${esc(o.orderNo)}</strong></p>
+        <p><strong>ID Pesanan: ${esc(o.orderNo)}</strong>
+            <button class="btn" id="copy-id-btn" style="padding:0.3rem 1rem; font-size:1.2rem; margin:0 0 0 0.5rem;">Salin ID</button></p>
         <p>Nama: ${esc(o.name)} | ${esc(o.method)}</p>
-        ${o.phone ? `<p>WhatsApp: ${esc(o.phone)}</p>` : ''}${o.pickupPoint ? `<p>Titik jemput: <strong>${esc(o.pickupPoint)}</strong></p>` : ''}
+        ${mine && o.phone ? `<p>WhatsApp: ${esc(o.phone)}</p>` : ''}${o.pickupPoint ? `<p>Titik jemput: <strong>${esc(o.pickupPoint)}</strong></p>` : ''}
         <ul style="margin:0.8rem 0 0.8rem 2rem;">${items}</ul>
         ${o.shipping ? `<p>Subtotal: ${rp(o.subtotal)} | Ongkir: ${rp(o.shipping)}</p>` : ''}
         <p>Total: <strong>${rp(o.total)}</strong></p>
-        
+
         ${claimReceiptHTML}
 
         <div style="margin:1.2rem 0; padding:1.2rem; border-radius:1rem; text-align:center; font-size:1.6rem; font-weight:bold; background:${bg}; color:${fg};">
             ${done ? '✅ ' : ''}${esc(statusText(o.status, o.method))}
             ${o.rejectReason ? `<br><small>Alasan: ${esc(o.rejectReason)}</small>` : ''}
         </div>
-        ${final ? '' : `<div style="font-size:1.3rem;">${steps.map((s, i) => `<div style="padding:0.2rem 0; color:${i <= idx ? '#26971b' : '#aaa'};">${i <= idx ? '●' : '○'} ${esc(s === 'Menunggu' ? 'Pembayaran Valid' : s === 'Menunggu Kirim' && o.method === 'Dijemput' ? 'Siap Diambil' : s)}</div>`).join('')}</div>`}
+        ${final ? '' : `<div style="font-size:1.3rem;">${steps.map((st, i) => `<div style="padding:0.2rem 0; color:${i <= idx ? '#26971b' : '#aaa'};">${i <= idx ? '●' : '○'} ${esc(st === 'Menunggu' ? 'Pembayaran Valid' : st === 'Menunggu Kirim' && o.method === 'Dijemput' ? 'Siap Diambil' : st)}</div>`).join('')}</div>`}
         <div id="pay-box"></div>
         <div id="cancel-box"></div>`;
 
-    if (o.status === 'Menunggu Pembayaran') renderPayment(o);
+    const cp = $('copy-id-btn');
+    if (cp) cp.onclick = () => navigator.clipboard.writeText(o.orderNo).then(() => cp.innerText = 'Tersalin');
 
-    if (CANCELABLE.includes(o.status)) {
+    if (o.status === 'Menunggu Pembayaran') {
+        if (mine) renderPayment(o);
+        else $('pay-box').innerHTML = '<p style="margin-top:1rem; font-size:1.2rem; color:#888;">Pembayaran dilakukan dari perangkat tempat pesanan dibuat. Kalau ada kendala, hubungi admin lewat WhatsApp.</p>';
+    }
+
+    if (mine && CANCELABLE.includes(o.status)) {
         $('cancel-box').innerHTML = `<button class="btn" id="cancel-btn" style="background:#555; width:100%; margin-top:1rem;">Batalkan Pesanan</button>
             ${o.status !== 'Menunggu Pembayaran' ? '<p style="font-size:1.2rem; color:#888; margin-top:0.5rem;">Kalau sudah bayar, hubungi admin untuk pengembalian dana.</p>' : ''}`;
         $('cancel-btn').onclick = () => { if (confirm('Yakin batalkan pesanan ' + o.orderNo + '?')) act(o.orderNo, { status: 'Dibatalkan', cancelledAt: Date.now() }); };
@@ -749,13 +673,24 @@ function openOrderModal(no) {
     render();
 }
 orderLink.addEventListener('click', (e) => { e.preventDefault(); openOrderModal(); });
+const cekLink = $('cek-pesanan-link');
+if (cekLink) cekLink.addEventListener('click', (e) => {
+    e.preventDefault();
+    navbar.classList.remove('active'); menuIcon.classList.remove('bx-x');   // tutup menu hp
+    openOrderModal();
+});
 $('close-order-btn').addEventListener('click', () => orderModal.classList.remove('active'));
 
 // ---------- CHECKOUT ----------
+// ID pesanan acak 6 karakter (tanpa huruf/angka yang mirip: 0 O 1 I), contoh: BM-K7Q4X2
+const ID_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const makeOrderNo = () => {
+    const a = new Uint32Array(6); crypto.getRandomValues(a);
+    return 'BM-' + Array.from(a, n => ID_CHARS[n % ID_CHARS.length]).join('');
+};
 const checkoutBtn = $('checkout-btn');
 if (checkoutBtn) {
     checkoutBtn.addEventListener('click', async () => {
-        if (!user) { alert('Masuk atau daftar akun dulu ya sebelum checkout.'); login(); return; }
         const buyerNameInput = $('buyer-name');
         const buyerName = buyerNameInput ? buyerNameInput.value.trim() : '';
         if (!buyerName) { alert('Masukkan nama kamu dulu sebelum checkout ya, Cuy!'); if (buyerNameInput) buyerNameInput.focus(); return; }
@@ -782,12 +717,14 @@ if (checkoutBtn) {
         checkoutBtn.disabled = true;
         checkoutBtn.innerText = 'Mengirim...';
         try {
+            // Tidak wajib login: pembeli otomatis dibuatkan akun tamu (anonim) supaya pesanan tetap terhubung ke perangkatnya
+            const u = auth.currentUser || (await signInAnonymously(auth)).user;
             let orderNo = null, lastErr = null;
             for (let i = 0; i < 5 && !orderNo; i++) {
-                const no = 'BM-' + Math.floor(1000 + Math.random() * 9000);
+                const no = makeOrderNo();
                 try {
                     await set(ref(db, 'orders/' + no), {
-                        orderNo: no, uid: user.uid, email: user.email,
+                        orderNo: no, uid: u.uid, ...(u.email ? { email: u.email } : {}),
                         name: buyerName.slice(0, 60), method, ...(phone ? { phone } : { pickupPoint }),
                         items: cart.map(i => ({ name: i.name, price: i.price, qty: i.qty })),
                         subtotal, shipping, total, status: 'Menunggu Pembayaran',
@@ -801,14 +738,13 @@ if (checkoutBtn) {
             cart = []; saveCart();
             cartModal.classList.remove('active');
             openOrderModal(orderNo);
-            alert('Pesanan dibuat! Selesaikan pembayaran supaya pesananmu diproses.');
+            alert('Pesanan dibuat!\nID Pesanan kamu: ' + orderNo + '\nSimpan ID ini untuk cek pesanan kapan saja. Selesaikan pembayaran supaya pesananmu diproses.');
         } catch (err) {
             console.error(err);
             // DIAGNOSA: tampilkan penyebab asli (hapus blok ini kalau sudah beres)
             const dbOpen = await get(ref(db, 'storeStatus/isOpen')).then(s => JSON.stringify(s.val())).catch(() => 'tidak terbaca');
             alert('Gagal mengirim pesanan.\nKode: ' + (err.code || err.message) +
-                '\nisOpen di database: ' + dbOpen +
-                '\nLogin anonim: ' + (user && user.isAnonymous ? 'YA (salah akun)' : 'tidak'));
+                '\nisOpen di database: ' + dbOpen);
         } finally {
             checkoutBtn.disabled = false;
             checkoutBtn.innerText = 'Checkout';
