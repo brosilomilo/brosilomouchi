@@ -74,39 +74,50 @@
 
             <label
                 style="display: flex; align-items: center; justify-content: space-between; background: #fdfdfd; padding: 1.2rem 1.5rem; border-radius: 1.2rem; cursor: pointer; border: 2px solid #ddd;">
-                <input type="radio" name="package-option" value="Basic" data-price="10000" checked
+                <input type="radio" name="package-option" value="Coba" data-label="Paket Coba" data-isi="1" data-price="5000"
+                    style="transform: scale(1.2);">
+                <div style="text-align: left; margin-left: 1.5rem; flex: 1; color: #333;">
+                    <strong style="font-size: 1.6rem; display: block;">Paket Coba</strong>
+                    <span style="font-size: 1.3rem; color: #666;">Isi 1 Mochi</span>
+                </div>
+                <span style="font-weight: bold; font-size: 1.5rem; color: var(--main-color);">Rp 5.000</span>
+            </label>
+
+            <label
+                style="display: flex; align-items: center; justify-content: space-between; background: #fdfdfd; padding: 1.2rem 1.5rem; border-radius: 1.2rem; cursor: pointer; border: 2px solid #ddd;">
+                <input type="radio" name="package-option" value="Basic" data-label="Paket Basic" data-isi="3" data-price="9000" checked
                     style="transform: scale(1.2);">
                 <div style="text-align: left; margin-left: 1.5rem; flex: 1; color: #333;">
                     <strong style="font-size: 1.6rem; display: block;">Paket Basic</strong>
-                    <span style="font-size: 1.3rem; color: #666;">Isi 2 Mochi</span>
+                    <span style="font-size: 1.3rem; color: #666;">Isi 3 Mochi</span>
                 </div>
-                <span style="font-weight: bold; font-size: 1.5rem; color: var(--main-color);">Rp 10.000</span>
+                <span style="font-weight: bold; font-size: 1.5rem; color: var(--main-color);">Rp 9.000</span>
             </label>
 
             <label
                 style="display: flex; align-items: center; justify-content: space-between; background: #fdfdfd; padding: 1.2rem 1.5rem; border-radius: 1.2rem; cursor: pointer; border: 2px solid #ddd;">
-                <input type="radio" name="package-option" value="Jumbo" data-price="16000"
+                <input type="radio" name="package-option" value="Double" data-label="Paket Double" data-isi="6" data-price="15000"
                     style="transform: scale(1.2);">
                 <div style="text-align: left; margin-left: 1.5rem; flex: 1; color: #333;">
                     <strong style="font-size: 1.6rem; display: block;">Paket Double</strong>
-                    <span style="font-size: 1.3rem; color: #666;">Isi 4 Mochi</span>
+                    <span style="font-size: 1.3rem; color: #666;">Isi 6 Mochi</span>
                 </div>
-                <span style="font-weight: bold; font-size: 1.5rem; color: var(--main-color);">Rp 16.000</span>
+                <span style="font-weight: bold; font-size: 1.5rem; color: var(--main-color);">Rp 15.000</span>
             </label>
 
             <label
                 style="display: flex; align-items: center; justify-content: space-between; background: #fdfdfd; padding: 1.2rem 1.5rem; border-radius: 1.2rem; cursor: pointer; border: 2px solid #ddd;">
-                <input type="radio" name="package-option" value="Family" data-price="25000"
+                <input type="radio" name="package-option" value="Lengkap" data-label="Paket Lengkap" data-isi="8" data-price="18000"
                     style="transform: scale(1.2);">
                 <div style="text-align: left; margin-left: 1.5rem; flex: 1; color: #333;">
-                    <strong style="font-size: 1.6rem; display: block;">Paket Family</strong>
+                    <strong style="font-size: 1.6rem; display: block;">Paket Lengkap</strong>
                     <span style="font-size: 1.3rem; color: #666;">Isi 8 Mochi</span>
                 </div>
-                <span style="font-weight: bold; font-size: 1.5rem; color: var(--main-color);">Rp 25.000</span>
+                <span style="font-weight: bold; font-size: 1.5rem; color: var(--main-color);">Rp 18.000</span>
             </label>
 
         </div>
-        <button class="btn" id="confirm-add-btn" style="width: 100%; margin-bottom: 5px;">Lanjut: Pilih Cocolan</button>
+        <button class="btn" id="confirm-add-btn" style="width: 100%; margin-bottom: 5px;">Masukkan ke Keranjang</button>
         <button class="btn" id="close-package-btn" style="background: #555; width: 100%;">Batal</button>
     </div>
 </div>
@@ -124,6 +135,7 @@
             <a href="#brmilo" class="active">Brosilo Mouchi</a>
             <a href="#services">Menu</a>
             <a href="https://wa.me/6283193887278" id="cart">Contact me !</a>
+            <a href="#" id="cek-pesanan-link">Cek Pesanan</a>
         </nav>
     </header>
     <!-- HEADER END -->
